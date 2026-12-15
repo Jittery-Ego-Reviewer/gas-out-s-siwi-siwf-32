@@ -50,11 +50,18 @@
       font-size: 2.6rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
 
-    .dice:active {
+    .dice:active:not(.locked) {
       transform: scale(0.92);
+    }
+
+    /* Locked dice while player still has presses remaining */
+    .dice.locked {
+      cursor: not-allowed;
+      opacity: 0.55;
+      border-color: #94a3b8;
     }
 
     .dice.rolling {
@@ -120,7 +127,8 @@
       justify-content: center;
       position: relative;
       z-index: 15;
-      transition: transform 0.15s ease, opacity 0.2s ease, filter 0.2s ease;
+      border-radius: 28px;
+      transition: transform 0.15s ease, opacity 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
     }
 
     .gas-btn:hover:not(.locked) {
@@ -132,6 +140,12 @@
       cursor: not-allowed;
       opacity: 0.55;
       filter: grayscale(35%);
+    }
+
+    /* Attention pulse when player tries to re-roll dice before finishing presses */
+    .gas-btn.attention {
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25);
+      animation: shake 0.35s ease-in-out 2;
     }
 
     .gas-btn.squish {
@@ -409,12 +423,18 @@
 
     function updateGasLockState() {
       if (remainingPresses > 0) {
+        // Player must finish pressing the Gas character: unlock Gas, lock Dice
         gasBtn.classList.remove("locked");
         gasBtn.title = `請按 ${remainingPresses} 次`;
+        diceBtn.classList.add("locked");
+        diceBtn.title = `請先完成 ${remainingPresses} 次按壓`;
         pressCounter.textContent = `剩餘按壓次數：${remainingPresses}`;
       } else {
+        // Turn finished or not started: lock Gas, unlock Dice
         gasBtn.classList.add("locked");
         gasBtn.title = "請先擲骰子";
+        diceBtn.classList.remove("locked");
+        diceBtn.title = "擲骰子";
       }
     }
 
@@ -429,6 +449,16 @@
 
     diceBtn.addEventListener("click", () => {
       if (isRolling) return;
+
+      // Forbid re-rolling the dice while the player still has remaining presses
+      if (remainingPresses > 0) {
+        gasBtn.classList.remove("attention");
+        void gasBtn.offsetWidth;
+        gasBtn.classList.add("attention");
+        pressCounter.textContent = `請先按雲朵 ${remainingPresses} 次！`;
+        return;
+      }
+
       isRolling = true;
       diceBtn.classList.remove("attention");
       diceBtn.classList.add("rolling");
